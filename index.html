@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔兽世界无限PVP 文呵呵的猎人装备属性计算器</title>
+<meta name="description" content="魔兽世界无限 PVP 射击猎装备属性收益对比：敏捷 / 智力 / 暴击 / AP 四项属性折算评分，按部位排名并本地保存。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b100e'/%3E%3Cpath d='M32 10l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z' fill='%235ad08e'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0b100e;
+  --bg2: #0f1613;
+  --panel: #141d19;
+  --panel2: #18231d;
+  --line: #26332c;
+  --line-soft: #1e2a24;
+  --text: #e9f1eb;
+  --muted: #8ba193;
+  --accent: #5ad08e;
+  --accent-dim: #2f4a3b;
+  --gold: #e2b95c;
+  --danger: #e07a6a;
+  --radius: 16px;
+  --font: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+  --num: "Bahnschrift", "DIN Alternate", ui-monospace, "Consolas", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(90, 208, 142, .13), transparent 62%),
+    radial-gradient(900px 460px at 92% 0%, rgba(226, 185, 92, .1), transparent 58%),
+    linear-gradient(180deg, var(--bg), var(--bg2) 55%, #090d0b);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  width: min(1320px, 100% - 40px);
+  margin: 0 auto;
+  padding: 34px 0 72px;
+}
+
+/* ---------- 抬头 ---------- */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: .85;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(21px, 3.1vw, 33px);
+  line-height: 1.28;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.hero h1 .hl {
+  background: linear-gradient(100deg, var(--accent), #a8e8c3 55%, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lead {
+  margin: 12px 0 0;
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+
+.lead b {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--num);
+}
+
+.summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  min-width: 108px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+}
+
+.stat span {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.stat strong {
+  font-family: var(--num);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat strong.gold { color: var(--gold); }
+.stat strong.green { color: var(--accent); }
+
+/* ---------- 工具条 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0 22px;
+}
+
+.toolbar .note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.toolbar .note.warn { color: var(--danger); }
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s, transform .16s;
+}
+
+.btn:hover { background: rgba(255, 255, 255, .07); border-color: #35473d; }
+.btn:active { transform: translateY(1px); }
+
+.btn.ghost { color: var(--muted); }
+.btn.danger:hover { border-color: #6b3530; color: #f0a89b; background: rgba(224, 122, 106, .1); }
+
+/* ---------- 部位卡片 ---------- */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #16201b, #111916);
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.slot.is-filled {
+  border-color: #31503f;
+  box-shadow: 0 12px 30px -26px #000, inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
+.slot-head { display: flex; align-items: center; gap: 10px; }
+
+.slot-badge {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: var(--num);
+  color: #10160f;
+  background: linear-gradient(160deg, #e6c574, #c79a3b);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .25);
+  letter-spacing: .04em;
+}
+
+.slot-badge.sm { font-size: 11px; }
+
+.slot-title { min-width: 0; }
+.slot-title h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+.slot-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--num);
+}
+
+.slot-best {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.1;
+}
+.slot-best span {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: .16em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.slot-best strong {
+  font-family: var(--num);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.slot-best strong.empty { color: #465a4e; font-size: 18px; }
+
+.entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 62px 54px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .022);
+  overflow: hidden;
+}
+
+.entry .bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(90deg, rgba(90, 208, 142, .16), rgba(90, 208, 142, 0));
+  pointer-events: none;
+  transition: width .3s ease;
+}
+
+.entry > * { position: relative; z-index: 1; }
+
+.rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-family: var(--num);
+  font-size: 11.5px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, .05);
+}
+
+.rank.r1 { background: linear-gradient(160deg, #f0d590, #c99a3b); color: #1a1405; font-weight: 700; }
+.rank.r2 { background: #b9c6c0; color: #1a211e; font-weight: 700; }
+.rank.r3 { background: #cf9b76; color: #21150d; font-weight: 700; }
+
+.entry-main { min-width: 0; }
+
+.entry-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entry-stats {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--num);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entry-score {
+  font-family: var(--num);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.entry-ops {
+  display: flex;
+  gap: 2px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.icon-btn {
+  appearance: none;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, .045);
+  color: #93a99c;
+  font-size: 11px;
+  font-family: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color .14s, background .14s, border-color .14s;
+}
+
+.icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, .1); }
+.icon-btn.del { color: #a89189; }
+.icon-btn.del:hover { color: #f2a99c; background: rgba(224, 122, 106, .16); border-color: rgba(224, 122, 106, .35); }
+
+.empty {
+  margin: 0;
+  padding: 18px 10px;
+  border: 1px dashed #2b382f;
+  border-radius: 11px;
+  text-align: center;
+  font-size: 12px;
+  color: #6f8477;
+  line-height: 1.7;
+}
+
+.slot-foot { margin-top: auto; }
+
+.btn-add {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #33503f;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(90, 208, 142, .16), rgba(90, 208, 142, .07));
+  color: #b7f0cf;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+
+.btn-add:hover {
+  background: linear-gradient(180deg, rgba(90, 208, 142, .26), rgba(90, 208, 142, .12));
+  border-color: #4a7a5f;
+  color: #d9ffe9;
+}
+
+/* ---------- 总排行 ---------- */
+.board {
+  margin-top: 34px;
+  padding: 20px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #131c18, #0f1613);
+}
+
+.board-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.board-head h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+
+.board-head p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 6px 16px;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: 30px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px;
+}
+
+.board-row .idx {
+  font-family: var(--num);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.tag {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: #cfe6d8;
+  background: rgba(90, 208, 142, .12);
+  border: 1px solid rgba(90, 208, 142, .2);
+  white-space: nowrap;
+}
+
+.board-row .bname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-row .bscore {
+  font-family: var(--num);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-empty {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  color: #6f8477;
+}
+
+.board-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: #6f8477;
+  line-height: 1.8;
+}
+
+/* ---------- 弹窗 ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 7, 6, .72);
+  backdrop-filter: blur(3px);
+}
+
+.overlay[hidden] { display: none; }
+
+.modal {
+  width: min(430px, 100%);
+  border: 1px solid #2d3d34;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #17221c, #121a16);
+  box-shadow: 0 30px 70px -40px #000, 0 0 0 1px rgba(255, 255, 255, .02);
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.modal-head .x {
+  margin-left: auto;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.modal-head .x:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+
+.modal-body {
+  padding: 14px 16px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+
+.field label {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field label .tagw {
+  font-family: var(--num);
+  font-size: 11px;
+  color: #7ee0a8;
+  background: rgba(90, 208, 142, .1);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #2c3b32;
+  border-radius: 9px;
+  background: #0f1714;
+  color: var(--text);
+  font-family: var(--num);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.field input[type="text"] { font-family: var(--font); font-size: 13px; }
+
+.field input:focus {
+  border-color: #4d7f62;
+  box-shadow: 0 0 0 3px rgba(90, 208, 142, .12);
+}
+
+.field input::-webkit-outer-spin-button,
+.field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.field input[type="number"] { -moz-appearance: textfield; }
+
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.preview {
+  padding: 11px 13px;
+  border: 1px solid #2a4234;
+  border-radius: 10px;
+  background: rgba(90, 208, 142, .06);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.preview b {
+  font-family: var(--num);
+  font-size: 18px;
+  color: var(--accent);
+  margin: 0 3px;
+}
+
+.preview .brk {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--num);
+  font-size: 11px;
+  color: #a3b8ac;
+}
+
+.preview.error {
+  border-color: #6b3530;
+  background: rgba(224, 122, 106, .1);
+  color: #f0a89b;
+}
+
+.modal-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.btn.primary {
+  border-color: #4a7a5f;
+  background: linear-gradient(180deg, #5ad08e, #3fa96d);
+  color: #08210f;
+  font-weight: 700;
+}
+
+.btn.primary:hover { background: linear-gradient(180deg, #6fdf9f, #48b878); }
+
+/* ---------- 页脚 ---------- */
+.foot {
+  margin-top: 26px;
+  font-size: 11px;
+  color: #5f7368;
+  line-height: 1.9;
+  text-align: center;
+}
+
+.foot code {
+  font-family: var(--num);
+  color: #8ba193;
+  background: rgba(255, 255, 255, .04);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+@media (max-width: 620px) {
+  .wrap { width: min(100% - 24px, 1320px); padding-top: 22px; }
+  .slots { grid-template-columns: minmax(0, 1fr); }
+  .board-list { grid-template-columns: minmax(0, 1fr); }
+  .stat { flex: 1 1 40%; min-width: 0; }
+  .toolbar .note { margin-left: 0; flex: 1 1 100%; }
+  .grid4 { grid-template-columns: minmax(0, 1fr); }
+  .entry { grid-template-columns: 26px minmax(0, 1fr) auto 66px; padding: 10px; }
+  .icon-btn { width: 30px; height: 28px; font-size: 12px; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <p class="kicker">World of Warcraft · 无限 PVP · 射击猎</p>
+      <h1>魔兽世界无限PVP <span class="hl">文呵呵</span>的猎人装备属性计算器</h1>
+      <p class="lead">
+        折算标准：<b>1 AP = 1 分</b>　<b>1 敏捷 = 2.83 分</b>　<b>1 暴击 = 31.5 分</b>　<b>1 智力 = 1.08 分</b>。
+        每个部位独立排名，得分从高到低排列；所有记录保存在本机浏览器，下次打开自动恢复。
+      </p>
+    </div>
+    <div class="summary">
+      <div class="stat"><span>已录入装备</span><strong id="stat-total" class="gold">0</strong></div>
+      <div class="stat"><span>已填充部位</span><strong id="stat-filled" class="green">0 / 12</strong></div>
+      <div class="stat"><span>当前最高分</span><strong id="stat-best">—</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" class="btn" id="btn-export">导出备份</button>
+    <button type="button" class="btn" id="btn-import">导入备份</button>
+    <button type="button" class="btn ghost danger" id="btn-clear">清空全部</button>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+    <span class="note" id="storage-note">数据自动保存在本机浏览器</span>
+  </div>
+
+  <main class="slots" id="slots"></main>
+
+  <section class="board">
+    <div class="board-head">
+      <h2>全部装备总排行</h2>
+      <p>不分部位，跨部位按得分统一排序</p>
+    </div>
+    <p class="board-empty" id="board-empty">还没有装备数据，先在任意部位点「加入比较」录入属性。</p>
+    <ul class="board-list" id="board"></ul>
+    <div class="board-foot">
+      得分 = 敏捷 × 2.83 ＋ 智力 × 1.08 ＋ 暴击 × 31.5 ＋ AP × 1；同分时先录入的排在前面。
+    </div>
+  </section>
+
+  <p class="foot">
+    魔兽世界无限PVP · 文呵呵的猎人装备属性计算器　|　纯本地单文件页面，无需联网<br>
+    权重常量在页面脚本的 <code>WEIGHTS</code> 中，改一处即全局生效
+  </p>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <form class="modal" id="gear-form" autocomplete="off" novalidate>
+    <div class="modal-head">
+      <h3 id="modal-title">加入比较</h3>
+      <button type="button" class="x" id="modal-close" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="f-name">装备名称<span class="tagw">可选</span></label>
+        <input type="text" id="f-name" maxlength="40" placeholder="例如：天灾猎手头盔（留空则显示“未命名装备”）">
+      </div>
+      <div class="grid4">
+        <div class="field">
+          <label for="f-agility">敏捷<span class="tagw">×2.83</span></label>
+          <input type="number" id="f-agility" min="0" step="1" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="f-intellect">智力<span class="tagw">×1.08</span></label>
+          <input type="number" id="f-intellect" min="0" step="1" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="f-crit">暴击<span class="tagw">×31.5</span></label>
+          <input type="number" id="f-crit" min="0" step="1" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="f-ap">AP<span class="tagw">×1</span></label>
+          <input type="number" id="f-ap" min="0" step="1" inputmode="decimal" placeholder="0">
+        </div>
+      </div>
+      <div class="preview" id="preview">
+        本件得分<b id="preview-score">0.00</b>分
+        <span class="brk" id="preview-brk">请填写装备属性</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="modal-cancel">取消</button>
+      <button type="submit" class="btn primary" id="modal-save">保存并排名</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* ===== engine.js ===== */
+/* 猎人装备属性评分引擎（离线单文件，无依赖） */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) { module.exports = factory(); }
+  else { root.HSC = factory(); }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var VERSION = 1;
+  var STORAGE_KEY = 'wow_wusheng_pvp_hunter_gear_v1';
+
+  /* 评分权重：改这里即可全站生效 */
+  var WEIGHTS = {
+    agility: 2.83,
+    intellect: 1.08,
+    crit: 31.5,
+    ap: 1
+  };
+
+  var ATTRS = [
+    { key: 'agility', label: '敏捷', weight: WEIGHTS.agility, hint: '1 敏捷 = 2.83 分' },
+    { key: 'intellect', label: '智力', weight: WEIGHTS.intellect, hint: '1 智力 = 1.08 分' },
+    { key: 'crit', label: '暴击', weight: WEIGHTS.crit, hint: '1 暴击 = 31.5 分' },
+    { key: 'ap', label: 'AP', weight: WEIGHTS.ap, hint: '1 AP = 1 分' }
+  ];
+
+  var SLOTS = [
+    { id: 'head', name: '头' },
+    { id: 'neck', name: '项链' },
+    { id: 'shoulder', name: '肩膀' },
+    { id: 'back', name: '披风' },
+    { id: 'chest', name: '衣服' },
+    { id: 'wrist', name: '护腕' },
+    { id: 'hands', name: '手' },
+    { id: 'waist', name: '腰带' },
+    { id: 'legs', name: '腿' },
+    { id: 'feet', name: '脚' },
+    { id: 'ring', name: '戒指' },
+    { id: 'trinket', name: '饰品' }
+  ];
+
+  function round2(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return 0;
+    return Math.round((n + (n >= 0 ? 1e-9 : -1e-9)) * 100) / 100;
+  }
+
+  function num(value) {
+    if (value === null || value === undefined || value === '') return 0;
+    var n = Number(String(value).replace(/[,\s]/g, ''));
+    if (!isFinite(n) || n < 0) return 0;
+    return round2(n);
+  }
+
+  function cleanStats(raw) {
+    raw = raw || {};
+    return {
+      agility: num(raw.agility),
+      intellect: num(raw.intellect),
+      crit: num(raw.crit),
+      ap: num(raw.ap)
+    };
+  }
+
+  function computeScore(stats) {
+    var s = cleanStats(stats);
+    return round2(
+      s.agility * WEIGHTS.agility +
+      s.intellect * WEIGHTS.intellect +
+      s.crit * WEIGHTS.crit +
+      s.ap * WEIGHTS.ap
+    );
+  }
+
+  function breakdown(stats) {
+    var s = cleanStats(stats);
+    return ATTRS.map(function (attr) {
+      return {
+        key: attr.key,
+        label: attr.label,
+        value: s[attr.key],
+        weight: WEIGHTS[attr.key],
+        points: round2(s[attr.key] * WEIGHTS[attr.key])
+      };
+    });
+  }
+
+  function slotName(slotId) {
+    for (var i = 0; i < SLOTS.length; i++) {
+      if (SLOTS[i].id === slotId) return SLOTS[i].name;
+    }
+    return slotId;
+  }
+
+  function makeId(slotId) {
+    return String(slotId) + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function normalizeEntry(raw, slotId) {
+    raw = raw || {};
+    var stats = cleanStats(raw.stats || raw);
+    var name = raw.name === null || raw.name === undefined ? '' : String(raw.name).replace(/\s+/g, ' ').trim().slice(0, 40);
+    return {
+      id: raw.id ? String(raw.id) : makeId(slotId),
+      name: name,
+      stats: stats,
+      score: computeScore(stats),
+      createdAt: isFinite(Number(raw.createdAt)) && Number(raw.createdAt) > 0 ? Number(raw.createdAt) : Date.now()
+    };
+  }
+
+  function byScore(a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  }
+
+  function sortEntries(entries) {
+    return (entries || []).slice().sort(byScore);
+  }
+
+  function emptyState() {
+    var slots = {};
+    SLOTS.forEach(function (slot) { slots[slot.id] = []; });
+    return { version: VERSION, slots: slots };
+  }
+
+  function rankedSlot(state, slotId) {
+    if (!state || !state.slots || !state.slots[slotId]) return [];
+    return sortEntries(state.slots[slotId]);
+  }
+
+  function addEntry(state, slotId, payload) {
+    if (!state.slots[slotId]) throw new Error('未知部位: ' + slotId);
+    var entry = normalizeEntry(payload, slotId);
+    state.slots[slotId].push(entry);
+    return entry;
+  }
+
+  function updateEntry(state, slotId, entryId, payload) {
+    var list = state.slots[slotId] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === entryId) {
+        list[i] = normalizeEntry({
+          id: list[i].id,
+          createdAt: list[i].createdAt,
+          name: payload.name,
+          stats: payload.stats
+        }, slotId);
+        return list[i];
+      }
+    }
+    return null;
+  }
+
+  function removeEntry(state, slotId, entryId) {
+    var list = state.slots[slotId] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === entryId) {
+        list.splice(i, 1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function findEntry(state, slotId, entryId) {
+    var list = (state.slots && state.slots[slotId]) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === entryId) return list[i];
+    }
+    return null;
+  }
+
+  function allEntries(state) {
+    var rows = [];
+    SLOTS.forEach(function (slot) {
+      var list = sortEntries((state.slots && state.slots[slot.id]) || []);
+      list.forEach(function (entry, index) {
+        rows.push({ entry: entry, slotId: slot.id, slotName: slot.name, slotRank: index + 1 });
+      });
+    });
+    return rows;
+  }
+
+  function overallRanking(state) {
+    var rows = allEntries(state).sort(function (a, b) { return byScore(a.entry, b.entry); });
+    rows.forEach(function (row, index) { row.overallRank = index + 1; });
+    return rows;
+  }
+
+  function overview(state) {
+    var rows = allEntries(state);
+    var filled = 0;
+    SLOTS.forEach(function (slot) {
+      if (((state.slots && state.slots[slot.id]) || []).length > 0) filled++;
+    });
+    var best = rows.length ? rows.slice().sort(function (a, b) { return byScore(a.entry, b.entry); })[0] : null;
+    return {
+      total: rows.length,
+      filledSlots: filled,
+      totalSlots: SLOTS.length,
+      best: best
+    };
+  }
+
+  function serializeState(state) {
+    var slots = {};
+    SLOTS.forEach(function (slot) {
+      slots[slot.id] = ((state.slots && state.slots[slot.id]) || []).map(function (entry) {
+        return {
+          id: entry.id,
+          name: entry.name,
+          stats: cleanStats(entry.stats),
+          createdAt: entry.createdAt
+        };
+      });
+    });
+    return JSON.stringify({ app: 'wow-hunter-gear-calc', version: VERSION, slots: slots });
+  }
+
+  function loadState(json) {
+    var base = emptyState();
+    if (!json) return base;
+    var parsed = null;
+    try { parsed = JSON.parse(json); } catch (e) { return base; }
+    if (!parsed || typeof parsed !== 'object' || !parsed.slots) return base;
+    SLOTS.forEach(function (slot) {
+      var list = parsed.slots[slot.id];
+      if (!Array.isArray(list)) return;
+      base.slots[slot.id] = list.map(function (raw) { return normalizeEntry(raw, slot.id); });
+    });
+    return base;
+  }
+
+  return {
+    VERSION: VERSION,
+    STORAGE_KEY: STORAGE_KEY,
+    WEIGHTS: WEIGHTS,
+    ATTRS: ATTRS,
+    SLOTS: SLOTS,
+    round2: round2,
+    cleanStats: cleanStats,
+    computeScore: computeScore,
+    breakdown: breakdown,
+    slotName: slotName,
+    sortEntries: sortEntries,
+    emptyState: emptyState,
+    rankedSlot: rankedSlot,
+    addEntry: addEntry,
+    updateEntry: updateEntry,
+    removeEntry: removeEntry,
+    findEntry: findEntry,
+    allEntries: allEntries,
+    overallRanking: overallRanking,
+    overview: overview,
+    serializeState: serializeState,
+    loadState: loadState
+  };
+});
+
+/* ===== app.js ===== */
+/* 页面交互层：渲染 + 录入 + 本地持久化 */
+(function () {
+  'use strict';
+
+  var HSC = window.HSC;
+
+  var el = {
+    slots: document.getElementById('slots'),
+    board: document.getElementById('board'),
+    boardEmpty: document.getElementById('board-empty'),
+    statTotal: document.getElementById('stat-total'),
+    statFilled: document.getElementById('stat-filled'),
+    statBest: document.getElementById('stat-best'),
+    note: document.getElementById('storage-note'),
+    overlay: document.getElementById('overlay'),
+    form: document.getElementById('gear-form'),
+    modalTitle: document.getElementById('modal-title'),
+    fName: document.getElementById('f-name'),
+    fAgi: document.getElementById('f-agility'),
+    fInt: document.getElementById('f-intellect'),
+    fCrit: document.getElementById('f-crit'),
+    fAp: document.getElementById('f-ap'),
+    preview: document.getElementById('preview'),
+    previewScore: document.getElementById('preview-score'),
+    previewBrk: document.getElementById('preview-brk'),
+    importFile: document.getElementById('import-file')
+  };
+
+  var state = HSC.emptyState();
+  var editing = { slotId: null, entryId: null };
+  var storageOK = true;
+
+  /* ---------------- 工具 ---------------- */
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmt(n) {
+    var v = Number(n) || 0;
+    return v.toFixed(2);
+  }
+
+  function trimNum(n) {
+    var v = Number(n) || 0;
+    return String(Math.round(v * 100) / 100);
+  }
+
+  function statsText(s) {
+    var parts = [];
+    if (s.agility) parts.push('敏' + trimNum(s.agility));
+    if (s.intellect) parts.push('智' + trimNum(s.intellect));
+    if (s.crit) parts.push('暴' + trimNum(s.crit));
+    if (s.ap) parts.push('AP' + trimNum(s.ap));
+    return parts.length ? parts.join(' ') : '未填属性';
+  }
+
+  /* ---------------- 持久化 ---------------- */
+  function readStored() {
+    try {
+      return window.localStorage.getItem(HSC.STORAGE_KEY);
+    } catch (e) {
+      storageOK = false;
+      return null;
+    }
+  }
+
+  function save() {
+    try {
+      window.localStorage.setItem(HSC.STORAGE_KEY, HSC.serializeState(state));
+      storageOK = true;
+    } catch (e) {
+      storageOK = false;
+    }
+    paintNote();
+  }
+
+  function paintNote() {
+    if (storageOK) {
+      el.note.className = 'note';
+      el.note.textContent = '数据已自动保存在本机浏览器，下次打开自动恢复';
+    } else {
+      el.note.className = 'note warn';
+      el.note.textContent = '浏览器禁止本地存储，本次记录关闭后会丢失，请用「导出备份」';
+    }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render() {
+    renderSlots();
+    renderBoard();
+    renderSummary();
+  }
+
+  function renderSlots() {
+    var html = HSC.SLOTS.map(function (slot, slotIndex) {
+      var list = HSC.rankedSlot(state, slot.id);
+      var top = list.length ? list[0] : null;
+      var max = top ? top.score : 0;
+
+      var rows = list.map(function (entry, i) {
+        var pct = max > 0 ? Math.max(6, Math.round((entry.score / max) * 100)) : 0;
+        return '<li class="entry" data-slot="' + slot.id + '" data-entry="' + esc(entry.id) + '">' +
+          '<span class="bar" style="width:' + pct + '%"></span>' +
+          '<span class="rank r' + (i + 1) + '">' + (i + 1) + '</span>' +
+          '<div class="entry-main">' +
+            '<div class="entry-name">' + esc(entry.name || '未命名装备') + '</div>' +
+            '<div class="entry-stats">' + esc(statsText(entry.stats)) + '</div>' +
+          '</div>' +
+          '<span class="entry-score">' + fmt(entry.score) + '</span>' +
+          '<div class="entry-ops">' +
+            '<button class="icon-btn" type="button" data-act="edit" title="编辑这件装备" aria-label="编辑">编辑</button>' +
+            '<button class="icon-btn del" type="button" data-act="del" title="删除这件装备" aria-label="删除">删除</button>' +
+          '</div>' +
+        '</li>';
+      }).join('');
+
+      var body = list.length
+        ? '<ul class="entry-list">' + rows + '</ul>'
+        : '<p class="empty">暂无可比较装备<br>点下面按钮录入属性开始排名</p>';
+
+      return '<article class="slot' + (list.length ? ' is-filled' : '') + '" data-slot="' + slot.id + '">' +
+        '<div class="slot-head">' +
+          '<span class="slot-badge" aria-hidden="true">' + (slotIndex + 1 < 10 ? '0' : '') + (slotIndex + 1) + '</span>' +
+          '<div class="slot-title">' +
+            '<h2>' + esc(slot.name) + '</h2>' +
+            '<p class="slot-meta">' + (list.length ? list.length + ' 件参与比较' : '0 件') + '</p>' +
+          '</div>' +
+          '<div class="slot-best">' +
+            '<span>最高得分</span>' +
+            (top ? '<strong>' + fmt(top.score) + '</strong>' : '<strong class="empty">—</strong>') +
+          '</div>' +
+        '</div>' +
+        '<div class="slot-body">' + body + '</div>' +
+        '<div class="slot-foot"><button class="btn-add" type="button" data-act="add">＋ 加入比较</button></div>' +
+      '</article>';
+    }).join('');
+
+    el.slots.innerHTML = html;
+  }
+
+  function renderBoard() {
+    var rows = HSC.overallRanking(state);
+    if (!rows.length) {
+      el.board.innerHTML = '';
+      el.boardEmpty.hidden = false;
+      return;
+    }
+    el.boardEmpty.hidden = true;
+    el.board.innerHTML = rows.map(function (row) {
+      return '<li class="board-row">' +
+        '<span class="idx">' + row.overallRank + '</span>' +
+        '<span class="tag">' + esc(row.slotName) + '</span>' +
+        '<span class="bname">' + esc(row.entry.name || '未命名装备') + '</span>' +
+        '<span class="bscore">' + fmt(row.entry.score) + '</span>' +
+      '</li>';
+    }).join('');
+  }
+
+  function renderSummary() {
+    var ov = HSC.overview(state);
+    el.statTotal.textContent = String(ov.total);
+    el.statFilled.textContent = ov.filledSlots + ' / ' + ov.totalSlots;
+    if (ov.best) {
+      el.statBest.textContent = fmt(ov.best.entry.score);
+      el.statBest.title = '最高分装备：' + (ov.best.entry.name || '未命名装备') + '（' + ov.best.slotName + '）';
+    } else {
+      el.statBest.textContent = '—';
+      el.statBest.removeAttribute('title');
+    }
+  }
+
+  /* ---------------- 录入弹窗 ---------------- */
+  function readForm() {
+    return {
+      name: el.fName.value,
+      stats: {
+        agility: el.fAgi.value,
+        intellect: el.fInt.value,
+        crit: el.fCrit.value,
+        ap: el.fAp.value
+      }
+    };
+  }
+
+  function updatePreview() {
+    var stats = readForm().stats;
+    var score = HSC.computeScore(stats);
+    var parts = HSC.breakdown(stats).filter(function (x) { return x.value > 0; })
+      .map(function (x) { return x.label + ' ' + trimNum(x.value) + ' × ' + x.weight + ' = ' + fmt(x.points); });
+
+    el.preview.classList.remove('error');
+    el.previewScore.textContent = fmt(score);
+    el.previewBrk.textContent = parts.length ? parts.join('   ＋   ') : '四项都填 0 时得分为 0，请填写装备属性';
+  }
+
+  function openModal(slotId, entryId) {
+    editing.slotId = slotId;
+    editing.entryId = entryId || null;
+
+    var entry = entryId ? HSC.findEntry(state, slotId, entryId) : null;
+    el.modalTitle.textContent = (entryId ? '修改装备 · ' : '加入比较 · ') + HSC.slotName(slotId);
+    el.fName.value = entry ? entry.name : '';
+    el.fAgi.value = entry && entry.stats.agility ? entry.stats.agility : '';
+    el.fInt.value = entry && entry.stats.intellect ? entry.stats.intellect : '';
+    el.fCrit.value = entry && entry.stats.crit ? entry.stats.crit : '';
+    el.fAp.value = entry && entry.stats.ap ? entry.stats.ap : '';
+
+    el.overlay.hidden = false;
+    updatePreview();
+    window.setTimeout(function () {
+      el.fName.focus();
+      el.fName.select();
+    }, 40);
+  }
+
+  function closeModal() {
+    el.overlay.hidden = true;
+    editing.slotId = null;
+    editing.entryId = null;
+  }
+
+  /* ---------------- 事件 ---------------- */
+  el.slots.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    var card = btn.closest('.slot');
+    if (!card) return;
+    var slotId = card.getAttribute('data-slot');
+
+    if (act === 'add') {
+      openModal(slotId, null);
+      return;
+    }
+
+    var li = btn.closest('.entry');
+    if (!li) return;
+    var entryId = li.getAttribute('data-entry');
+    if (act === 'edit') {
+      openModal(slotId, entryId);
+    } else if (act === 'del') {
+      var entry = HSC.findEntry(state, slotId, entryId);
+      if (!entry) return;
+      var label = entry.name || '未命名装备';
+      if (!window.confirm('确定删除「' + label + '」？')) return;
+      HSC.removeEntry(state, slotId, entryId);
+      save();
+      render();
+    }
+  });
+
+  el.form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var payload = readForm();
+    var s = HSC.cleanStats(payload.stats);
+    if (!s.agility && !s.intellect && !s.crit && !s.ap) {
+      el.preview.classList.add('error');
+      el.previewBrk.textContent = '四项属性都是 0，至少填写其中一项再保存';
+      return;
+    }
+    if (!editing.slotId) return;
+
+    if (editing.entryId) {
+      HSC.updateEntry(state, editing.slotId, editing.entryId, payload);
+    } else {
+      HSC.addEntry(state, editing.slotId, payload);
+    }
+    save();
+    closeModal();
+    render();
+  });
+
+  ['input', 'change'].forEach(function (evt) {
+    el.form.addEventListener(evt, function (e) {
+      if (e.target && e.target.tagName === 'INPUT') updatePreview();
+    });
+  });
+
+  el.overlay.addEventListener('click', function (e) {
+    if (e.target === el.overlay) closeModal();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !el.overlay.hidden) closeModal();
+  });
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+  document.getElementById('btn-export').addEventListener('click', function () {
+    var d = new Date();
+    var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    var blob = new Blob([HSC.serializeState(state)], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '猎人装备属性数据-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 800);
+  });
+
+  document.getElementById('btn-import').addEventListener('click', function () {
+    el.importFile.value = '';
+    el.importFile.click();
+  });
+
+  el.importFile.addEventListener('change', function () {
+    var file = el.importFile.files && el.importFile.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var loaded = HSC.loadState(String(reader.result || ''));
+      var count = HSC.overview(loaded).total;
+      if (!count) {
+        window.alert('这个备份文件里没有可用的装备数据。');
+        return;
+      }
+      var current = HSC.overview(state).total;
+      if (current > 0 && !window.confirm('导入会覆盖当前 ' + current + ' 件装备记录，继续？')) return;
+      state = loaded;
+      save();
+      render();
+    };
+    reader.onerror = function () { window.alert('文件读取失败，请重试。'); };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  document.getElementById('btn-clear').addEventListener('click', function () {
+    var total = HSC.overview(state).total;
+    if (!total) {
+      window.alert('当前还没有任何装备记录。');
+      return;
+    }
+    if (!window.confirm('确定清空全部 ' + total + ' 件装备记录？此操作不可恢复。')) return;
+    state = HSC.emptyState();
+    save();
+    render();
+  });
+
+  /* ---------------- 启动 ---------------- */
+  state = HSC.loadState(readStored());
+  paintNote();
+  render();
+})();
+
+</script>
+</body>
+</html>
