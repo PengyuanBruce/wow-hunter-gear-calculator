@@ -25,7 +25,7 @@
 
 ## 使用方式
 
-**在线版**：直接打开 GitHub Pages 地址（见仓库 About / Environments）。
+**在线版**：<https://pengyuanbruce.github.io/wow-hunter-gear-calculator/>（GitHub Pages，手机可直接打开）
 
 **离线版**：下载 `index.html`，双击用浏览器打开即可，无需联网、无需安装。
 
