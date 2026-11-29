@@ -792,7 +792,7 @@ body {
     { id: 'legs', name: '腿' },
     { id: 'feet', name: '脚' },
     { id: 'ring', name: '戒指' },
-    { id: 'trinket', name: '饰品' }
+    { id: 'weapon', name: '近战武器' }
   ];
 
   function round2(value) {
@@ -981,6 +981,10 @@ body {
     var parsed = null;
     try { parsed = JSON.parse(json); } catch (e) { return base; }
     if (!parsed || typeof parsed !== 'object' || !parsed.slots) return base;
+    /* 旧版本「饰品」槽位迁移到「近战武器」，避免历史记录丢失 */
+    if (!Array.isArray(parsed.slots.weapon) && Array.isArray(parsed.slots.trinket)) {
+      parsed.slots.weapon = parsed.slots.trinket;
+    }
     SLOTS.forEach(function (slot) {
       var list = parsed.slots[slot.id];
       if (!Array.isArray(list)) return;
